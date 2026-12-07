@@ -1,7 +1,7 @@
 async function generate() {
     const text = document.getElementById("text").value;
     const voice = document.getElementById("voice").value;
-    const response = await fetch("http://localhost:3000/speak", {
+    const response = await fetch("https://aws-polly-text-to-speech.onrender.com/speak", {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
