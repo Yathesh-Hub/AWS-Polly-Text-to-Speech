@@ -11,7 +11,7 @@ app.use(express.json());
 app.use(cors({
     origin: [
         "http://localhost:3000",
-        "https://YOUR-VERCEL-DOMAIN.vercel.app"
+        "aws-polly-text-to-speech-frontend.vercel.app"
     ],
     methods: ["GET", "POST"],
     allowedHeaders: ["Content-Type"]
