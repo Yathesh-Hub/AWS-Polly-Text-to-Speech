@@ -5,17 +5,22 @@ const cors = require("cors");
 
 const app = express();
 
-// Middleware
-app.use(express.json());
-
-app.use(cors({
+// CORS Configuration - MUST be before routes
+const corsOptions = {
     origin: [
         "http://localhost:3000",
-        "aws-polly-text-to-speech-frontend.vercel.app"
+        "https://aws-polly-text-to-speech-frontend.vercel.app"
     ],
-    methods: ["GET", "POST"],
+    methods: ["GET", "POST", "OPTIONS"],
     allowedHeaders: ["Content-Type"]
-}));
+};
+
+app.use(cors(corsOptions));
+
+// Handle preflight requests
+app.options("/speak", cors(corsOptions));
+
+app.use(express.json());
 
 // AWS Configuration
 AWS.config.update({
@@ -26,19 +31,17 @@ const polly = new AWS.Polly();
 
 // Health Check
 app.get("/", (req, res) => {
-    res.status(200).send("AWS Polly API is running!");
+    res.send("AWS Polly API is running!");
 });
 
-// Text-to-Speech API
+// Text-to-Speech
 app.post("/speak", async (req, res) => {
     try {
         const { text, voice } = req.body;
 
-        // Validation
         if (!text || !voice) {
             return res.status(400).json({
-                success: false,
-                message: "Text and voice are required"
+                error: "Text and voice are required"
             });
         }
 
@@ -48,13 +51,10 @@ app.post("/speak", async (req, res) => {
             VoiceId: voice
         };
 
-        // Generate Speech
         const data = await polly.synthesizeSpeech(params).promise();
 
-        // Send Audio Response
         res.set({
-            "Content-Type": "audio/mpeg",
-            "Content-Disposition": "inline; filename=speech.mp3"
+            "Content-Type": "audio/mpeg"
         });
 
         res.send(data.AudioStream);
@@ -63,14 +63,12 @@ app.post("/speak", async (req, res) => {
         console.error("AWS Polly Error:", error);
 
         res.status(500).json({
-            success: false,
-            message: "Speech generation failed",
-            error: error.message
+            error: "Speech generation failed"
         });
     }
 });
 
-// Render Port Configuration
+// Render Port
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
